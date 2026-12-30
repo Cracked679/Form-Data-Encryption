@@ -1,0 +1,15 @@
+{
+  "name": "cracked679/form-data-encryption",
+  "description": "Local-only PHP authenticated encryption educational demo",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.2",
+    "ext-openssl": "*",
+    "ext-pdo": "*",
+    "ext-pdo_mysql": "*"
+  },
+  "scripts": {
+    "test": "@php test.php"
+  }
+}

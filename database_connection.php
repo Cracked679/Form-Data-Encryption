@@ -1,17 +1,17 @@
 <?php
-//Get Heroku ClearDB connection information
-// $cleardb_url = parse_url(getenv("CLEARDB_DATABASE_URL"));
+declare(strict_types=1);
 
-$cleardb_server = "Your-Server-Name";
-$cleardb_username = "Your-Username";
-$cleardb_password = "Your-Password";
-$cleardb_db = "Your-Database-Name";
-$active_group = 'default';
-$query_builder = TRUE;
-try {
-    $connect = new PDO('mysql:host=Your-Server-Name;dbname=Your-Database-Name', 'Your-Username', 'Your-Password', array(PDO::ATTR_EMULATE_PREPARES => false, PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION));
-} catch (PDOException $e) {
-    echo 'ERROR: ' . $e->getMessage();
+function demo_database(): PDO {
+    $dsn = getenv('DB_DSN');
+    $user = getenv('DB_USER');
+    $password = getenv('DB_PASSWORD');
+    if (!is_string($dsn) || !str_starts_with($dsn, 'mysql:') ||
+        !is_string($user) || $user === '' || !is_string($password)) {
+        throw new RuntimeException('Configure DB_DSN, DB_USER and DB_PASSWORD.');
+    }
+    return new PDO($dsn, $user, $password, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_EMULATE_PREPARES => false,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
 }
-// Connect to DB
-//$connect = new PDO('mysql:host=$cleardb_server;dbname=$cleardb_db;charset=UTF-8', '$cleardb_username', '$cleardb_password');

@@ -1,42 +1,51 @@
 <?php
+declare(strict_types=1);
 
-//function.php
+const DEMO_FIELDS = ['first_name', 'last_name', 'phone', 'email'];
 
-function get_total_all_records($connect)
-{
- $statement = $connect->prepare('SELECT * FROM tbl_user');
- $statement->execute();
- return $statement->rowCount();
+function demo_key(): string {
+    $encoded = getenv('APP_ENCRYPTION_KEY');
+    $key = is_string($encoded) ? base64_decode($encoded, true) : false;
+    if ($key === false || strlen($key) !== 32) {
+        throw new RuntimeException('Configure a 32-byte base64 encryption key.');
+    }
+    return $key;
 }
 
-function clean_text($string)
-{
- $string = trim($string);
- $string = stripslashes($string);
- $string = htmlspecialchars($string);
- return $string;
+function encrypt_field(string $value, string $field): string {
+    if (!in_array($field, DEMO_FIELDS, true)) {
+        throw new InvalidArgumentException('Unknown field.');
+    }
+    $nonce = random_bytes(12);
+    $tag = '';
+    $ciphertext = openssl_encrypt(
+        $value, 'aes-256-gcm', demo_key(), OPENSSL_RAW_DATA,
+        $nonce, $tag, 'form-demo:v1:' . $field, 16
+    );
+    if ($ciphertext === false || strlen($tag) !== 16) {
+        throw new RuntimeException('Encryption failed.');
+    }
+    return 'v1:' . base64_encode($nonce . $tag . $ciphertext);
 }
 
-function convert_string($action, $string)
-{
- $output = '';
- $encrypt_method = "AES-256-CBC";
-    $secret_key = 'eaiYYkYTysia2lnHiw0N0vx7t7a3kEJVLfbTKoQIx5o=';
-    $secret_iv = 'eaiYYkYTysia2lnHiw0N0';
-    // hash
-    $key = hash('sha256', $secret_key);
- $initialization_vector = substr(hash('sha256', $secret_iv), 0, 16);
- if($string != '')
- {
-  if($action == 'encrypt')
-  {
-   $output = openssl_encrypt($string, $encrypt_method, $key, 0, $initialization_vector);
-   $output = base64_encode($output);
-  } 
-  if($action == 'decrypt') 
-  {
-   $output = openssl_decrypt(base64_decode($string), $encrypt_method, $key, 0, $initialization_vector);
-  }
- }
- return $output;
+function decrypt_field(string $value, string $field): string {
+    if (!in_array($field, DEMO_FIELDS, true) || !str_starts_with($value, 'v1:')) {
+        throw new RuntimeException('Unsupported encrypted record.');
+    }
+    $payload = base64_decode(substr($value, 3), true);
+    if ($payload === false || strlen($payload) < 28) {
+        throw new RuntimeException('Invalid encrypted record.');
+    }
+    $plaintext = openssl_decrypt(
+        substr($payload, 28), 'aes-256-gcm', demo_key(), OPENSSL_RAW_DATA,
+        substr($payload, 0, 12), substr($payload, 12, 16), 'form-demo:v1:' . $field
+    );
+    if ($plaintext === false) {
+        throw new RuntimeException('Record authentication failed.');
+    }
+    return $plaintext;
+}
+
+function escape_html(string $value): string {
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }

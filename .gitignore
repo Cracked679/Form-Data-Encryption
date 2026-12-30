@@ -1,1 +1,6 @@
 cred.txt
+.env
+.env.*
+!.env.example
+*.pem
+*.key
