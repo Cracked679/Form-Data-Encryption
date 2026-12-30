@@ -1,0 +1,26 @@
+name: Local demo checks
+on:
+  push:
+    branches: [security/harden-local-demo]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  php-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact public commit
+        run: |
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: PHP version and lint
+        run: |
+          php --version
+          for file in function.php database_connection.php index.php user_action.php test.php; do
+            php -l "$file"
+          done
+      - name: Encryption unit tests
+        run: php test.php
